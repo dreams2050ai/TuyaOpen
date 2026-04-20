@@ -14,10 +14,9 @@
 #include "tdd_led_gpio.h"
 #include "tdd_button_gpio.h"
 #include "board_buzzer_api.h"
-#include "board_bmi270_api.h"
+/* #include "board_bmi270_api.h" */ /* BMI270 init deferred to app */
 
 #if defined(ENABLE_SPI) && (ENABLE_SPI) && defined(ENABLE_LEDS_PIXEL) && (ENABLE_LEDS_PIXEL)
-#include "tkl_pinmux.h"
 #include "tdd_pixel_ws2812.h"
 #include "tdd_pixel_type.h"
 #include "tdl_pixel_dev_manage.h"
@@ -25,7 +24,7 @@
 /***********************************************************
 ************************macro define************************
 ***********************************************************/
-#define BOARD_SPEAKER_EN_PIN TUYA_GPIO_NUM_42
+#define BOARD_SPEAKER_EN_PIN TUYA_GPIO_NUM_39
 
 #define BOARD_BUTTON_OK_PIN       TUYA_GPIO_NUM_44
 #define BOARD_BUTTON_OK_ACTIVE_LV TUYA_GPIO_LEVEL_LOW
@@ -148,8 +147,12 @@ static OPERATE_RET __board_register_pixel_led(void)
     device_name[sizeof(device_name) - 1] = '\0';
 #endif
 
+    /*
+     * BK7258: SPI1 MOSI is GPIO_4 (P4). WS2812 wire order is GRB; app uses RGB_ORDER
+     * plus R/G field swap in POV (same pattern as pixel_art) so logical colors match strip.
+     */
     PIXEL_DRIVER_CONFIG_T dev_init_cfg = {
-        .port = TUYA_SPI_NUM_0,
+        .port = TUYA_SPI_NUM_1,
         .line_seq = RGB_ORDER,
     };
 
@@ -163,17 +166,15 @@ static OPERATE_RET __board_register_pixel_led(void)
     return rt;
 }
 
+/* BMI270: initialized from pixel_demo only; avoid board-level I2C init racing audio/pixel. */
 // static OPERATE_RET __board_register_bmi270_sensor(void)
 // {
 //     OPERATE_RET rt = OPRT_OK;
-
-//     // Register BMI270 sensor
 //     rt = board_bmi270_register();
 //     if (OPRT_OK != rt) {
 //         PR_ERR("BMI270 sensor registration failed: %d", rt);
 //         return rt;
 //     }
-
 //     return rt;
 // }
 
